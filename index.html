@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Book Stories Template (9:16)</title>
+  <style>
+    :root {
+      --bg-ui: #0d1015;
+      --panel-ui: #151a22;
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --text-ui: #f3f6fa;
+      --muted-ui: #9aa6b8;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg-ui);
+      color: var(--text-ui);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      min-height: 100dvh;
+      width: 100%;
+    }
+
+    .stage-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      gap: 12px;
+      background: radial-gradient(circle at top, #1b2230 0%, #0b0e13 70%);
+      overflow: hidden;
+    }
+
+    .mode-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .mode-btn {
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-ui);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #071018;
+      border-color: transparent;
+    }
+
+    .story-frame {
+      position: relative;
+      width: min(86vw, calc((100dvh - 130px) * 9 / 16));
+      aspect-ratio: 9 / 16;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      touch-action: none;
+      user-select: none;
+      background: #10161d;
+    }
+
+    .story-bg {
+      position: absolute;
+      inset: 0;
+      transform-origin: center center;
+      pointer-events: none;
+    }
+
+    .story-bg-image {
+      position: absolute;
+      inset: -12%;
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      display: none;
+    }
+
+    .story-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .guide-line {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 20;
+    }
+
+    .guide-line.x {
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1.5px;
+      transform: translateX(-50%);
+      border-left: 1.5px dashed rgba(56, 189, 248, 0.95);
+    }
+
+    .guide-line.y {
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1.5px;
+      transform: translateY(-50%);
+      border-top: 1.5px dashed rgba(56, 189, 248, 0.95);
+    }
+
+    .guide-line.visible {
+      opacity: 1;
+    }
+
+    .story-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 62%;
+      transform: translate(-50%, -50%) translate(0px, 0px) scale(1);
+      transform-origin: center center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .cover-box {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .cover-placeholder {
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 13px;
+      padding: 16px;
+      line-height: 1.4;
+    }
+
+    .stars-row {
+      margin-top: 14px;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      justify-content: center;
+      min-height: 24px;
+    }
+
+    .book-title {
+      margin-top: 10px;
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffffff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+      word-break: break-word;
+    }
+
+    .book-author {
+      margin-top: 5px;
+      font-size: 13.5px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.82);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      word-break: break-word;
+    }
+
+    .panel {
+      background: var(--panel-ui);
+      border-left: 1px solid var(--panel-border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: 100dvh;
+    }
+
+    .section {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section h3 {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted-ui);
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--muted-ui);
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: #0d1117;
+      color: var(--text-ui);
+      font-size: 14px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-ui);
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #061018;
+      border: none;
+    }
+
+    .stars-picker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .star-btn {
+      border: 1px solid var(--panel-border);
+      background: #0d1117;
+      color: var(--text-ui);
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .star-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted-ui);
+      line-height: 1.4;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 999;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(420px, 100%);
+      background: var(--panel-ui);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-card img {
+      width: 100%;
+      max-height: 62dvh;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #090c10;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      .panel {
+        border-left: none;
+        border-top: 1px solid var(--panel-border);
+        max-height: none;
+      }
+      .story-frame {
+        width: min(82vw, calc((100dvh - 240px) * 9 / 16));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-area">
+      <div class="mode-bar">
+        <button id="modeCardBtn" class="mode-btn active" type="button">Mover Card (bloco)</button>
+        <button id="modeBgBtn" class="mode-btn" type="button">Mover Fundo</button>
+        <button id="centerBtn" class="mode-btn" type="button">Centralizar</button>
+      </div>
+
+      <div id="storyFrame" class="story-frame" aria-label="Prévia do Story 9:16">
+        <div id="bgLayer" class="story-bg">
+          <div id="bgImage" class="story-bg-image"></div>
+        </div>
+        <div id="bgVignette" class="story-vignette"></div>
+
+        <div id="guideX" class="guide-line x"></div>
+        <div id="guideY" class="guide-line y"></div>
+
+        <div id="storyCard" class="story-card">
+          <div class="cover-box">
+            <img id="coverImg" alt="Capa do livro" />
+            <div id="coverPlaceholder" class="cover-placeholder">Toque em "Enviar capa" para escolher a imagem</div>
+          </div>
+          <div id="starsPreview" class="stars-row"></div>
+          <div id="titlePreview" class="book-title">Título do Livro</div>
+          <div id="authorPreview" class="book-author">Nome do Autor</div>
+        </div>
+      </div>
+
+      <div class="hint">
+        Arraste com 1 dedo/mouse para mover e use pinça (ou scroll) para escalar. As linhas azuis encaixam no centro e não saem no PNG.
+      </div>
+    </main>
+
+    <aside class="panel">
+      <div class="section">
+        <h3>Livro e Capa</h3>
+        <label class="field">
+          Capa do livro
+          <input id="coverInput" type="file" accept="image/*" />
+        </label>
+        <label class="field">
+          Nome do livro
+          <input id="titleInput" type="text" value="Título do Livro" placeholder="Ex.: O Hobbit" />
+        </label>
+        <label class="field">
+          Nome do autor
+          <input id="authorInput" type="text" value="Nome do Autor" placeholder="Ex.: J.R.R. Tolkien" />
+        </label>
+      </div>
+
+      <div class="section">
+        <h3>Estrelas</h3>
+        <div class="row-2">
+          <label class="field">
+            Nota (0 a 5)
+            <select id="ratingSelect">
+              <option value="0">0 ★</option>
+              <option value="0.5">0.5 ★</option>
+              <option value="1">1 ★</option>
+              <option value="1.5">1.5 ★</option>
+              <option value="2">2 ★</option>
+              <option value="2.5">2.5 ★</option>
+              <option value="3">3 ★</option>
+              <option value="3.5">3.5 ★</option>
+              <option value="4">4 ★</option>
+              <option value="4.5">4.5 ★</option>
+              <option value="5" selected>5 ★</option>
+            </select>
+          </label>
+          <label class="field">
+            Cor das estrelas
+            <input id="starColorInput" type="color" value="#00e054" />
+          </label>
+        </div>
+        <div id="quickStars" class="stars-picker"></div>
+      </div>
+
+      <div class="section">
+        <h3>Fundo (Degradê ou Imagem)</h3>
+        <label class="field">
+          Tipo de fundo
+          <select id="bgModeSelect">
+            <option value="gradient" selected>Degradê escuro</option>
+            <option value="image">Imagem com blur (estilo Letterboxd)</option>
+          </select>
+        </label>
+        <div class="row-2">
+          <label class="field">
+            Cor superior
+            <input id="bgTopColor" type="color" value="#374756" />
+          </label>
+          <label class="field">
+            Cor inferior
+            <input id="bgBottomColor" type="color" value="#090c10" />
+          </label>
+        </div>
+        <label class="field">
+          Imagem de fundo
+          <input id="bgImageInput" type="file" accept="image/*" />
+        </label>
+        <label class="field">
+          Desfoque (blur): <span id="blurValue">18px</span>
+          <input id="blurSlider" type="range" min="0" max="60" value="18" />
+        </label>
+        <label class="field">
+          Escurecimento: <span id="darkenValue">55%</span>
+          <input id="darkenSlider" type="range" min="0" max="90" value="55" />
+        </label>
+      </div>
+
+      <div class="section">
+        <h3>Ajuste fino</h3>
+        <label class="field">
+          Escala do card: <span id="cardScaleValue">100%</span>
+          <input id="cardScaleSlider" type="range" min="55" max="145" value="100" />
+        </label>
+        <button id="exportBtn" class="btn primary" type="button">Exportar PNG (1080×1920)</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="exportModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <strong>Imagem pronta (1080×1920)</strong>
+      <div class="hint">No iPhone/celular, se não baixar sozinha, toque e segure na imagem → <strong>Adicionar a Fotos</strong>.</div>
+      <img id="exportPreviewImg" alt="Story exportado" />
+      <div class="row-2">
+        <a id="downloadLink" class="btn primary" download="story-livro.png" style="text-align:center;text-decoration:none;">Baixar arquivo</a>
+        <button id="closeModalBtn" class="btn" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      target: "card", // "card" | "bg"
+      title: "Título do Livro",
+      author: "Nome do Autor",
+      rating: 5,
+      starColor: "#00e054",
+      bgMode: "gradient",
+      bgTop: "#374756",
+      bgBottom: "#090c10",
+      blurPx: 18,
+      darkenPct: 55,
+      coverSrc: "",
+      bgSrc: "",
+      card: { x: 0, y: 0, scale: 1 },
+      bg: { x: 0, y: 0, scale: 1 }
+    };
+
+    const el = {
+      modeCardBtn: document.getElementById("modeCardBtn"),
+      modeBgBtn: document.getElementById("modeBgBtn"),
+      centerBtn: document.getElementById("centerBtn"),
+      storyFrame: document.getElementById("storyFrame"),
+      bgLayer: document.getElementById("bgLayer"),
+      bgImage: document.getElementById("bgImage"),
+      bgVignette: document.getElementById("bgVignette"),
+      guideX: document.getElementById("guideX"),
+      guideY: document.getElementById("guideY"),
+      storyCard: document.getElementById("storyCard"),
+      coverImg: document.getElementById("coverImg"),
+      coverPlaceholder: document.getElementById("coverPlaceholder"),
+      starsPreview: document.getElementById("starsPreview"),
+      titlePreview: document.getElementById("titlePreview"),
+      authorPreview: document.getElementById("authorPreview"),
+      coverInput: document.getElementById("coverInput"),
+      titleInput: document.getElementById("titleInput"),
+      authorInput: document.getElementById("authorInput"),
+      ratingSelect: document.getElementById("ratingSelect"),
+      starColorInput: document.getElementById("starColorInput"),
+      quickStars: document.getElementById("quickStars"),
+      bgModeSelect: document.getElementById("bgModeSelect"),
+      bgTopColor: document.getElementById("bgTopColor"),
+      bgBottomColor: document.getElementById("bgBottomColor"),
+      bgImageInput: document.getElementById("bgImageInput"),
+      blurSlider: document.getElementById("blurSlider"),
+      blurValue: document.getElementById("blurValue"),
+      darkenSlider: document.getElementById("darkenSlider"),
+      darkenValue: document.getElementById("darkenValue"),
+      cardScaleSlider: document.getElementById("cardScaleSlider"),
+      cardScaleValue: document.getElementById("cardScaleValue"),
+      exportBtn: document.getElementById("exportBtn"),
+      exportModal: document.getElementById("exportModal"),
+      exportPreviewImg: document.getElementById("exportPreviewImg"),
+      downloadLink: document.getElementById("downloadLink"),
+      closeModalBtn: document.getElementById("closeModalBtn")
+    };
+
+    function starSvg(fillRatio, color, size = 20) {
+      const id = "s" + Math.random().toString(36).slice(2, 8);
+      const pct = Math.max(0, Math.min(1, fillRatio)) * 100;
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+        <defs>
+          <linearGradient id="${id}">
+            <stop offset="${pct}%" stop-color="${color}" />
+            <stop offset="${pct}%" stop-color="rgba(255,255,255,0.22)" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#${id})" d="M12 2.2l2.95 6.08 6.7.95-4.86 4.7 1.16 6.67L12 17.44 6.05 20.6l1.16-6.67-4.86-4.7 6.7-.95L12 2.2z"/>
+      </svg>`;
+    }
+
+    function renderQuickStars() {
+      const presets = [3, 3.5, 4, 4.5, 5];
+      el.quickStars.innerHTML = presets.map(v =>
+        `<button type="button" class="star-btn ${state.rating === v ? "active" : ""}" data-val="${v}">${v} ★</button>`
+      ).join("");
+      el.quickStars.querySelectorAll(".star-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.rating = Number(btn.dataset.val);
+          el.ratingSelect.value = String(state.rating);
+          render();
+        });
+      });
+    }
+
+    function render() {
+      el.modeCardBtn.classList.toggle("active", state.target === "card");
+      el.modeBgBtn.classList.toggle("active", state.target === "bg");
+
+      el.titlePreview.textContent = state.title.trim() || "Título do Livro";
+      el.authorPreview.textContent = state.author.trim() || "Nome do Autor";
+
+      let starsHtml = "";
+      for (let i = 1; i <= 5; i++) {
+        const diff = state.rating - (i - 1);
+        const fill = diff >= 1 ? 1 : diff >= 0.5 ? 0.5 : 0;
+        starsHtml += starSvg(fill, state.starColor, 20);
+      }
+      el.starsPreview.innerHTML = starsHtml;
+
+      if (state.coverSrc) {
+        el.coverImg.src = state.coverSrc;
+        el.coverImg.style.display = "block";
+        el.coverPlaceholder.style.display = "none";
+      } else {
+        el.coverImg.style.display = "none";
+        el.coverPlaceholder.style.display = "block";
+      }
+
+      if (state.bgMode === "image" && state.bgSrc) {
+        el.bgImage.style.backgroundImage = `url("${state.bgSrc}")`;
+        el.bgImage.style.filter = `blur(${state.blurPx}px)`;
+        el.bgImage.style.display = "block";
+        el.bgVignette.style.background = `linear-gradient(180deg, rgba(9,12,16,${state.darkenPct * 0.007}) 0%, rgba(9,12,16,${Math.min(0.96, state.darkenPct * 0.011 + 0.25)}) 100%)`;
+      } else {
+        el.bgImage.style.display = "none";
+        el.bgVignette.style.background = `linear-gradient(180deg, ${state.bgTop} 0%, ${state.bgBottom} 100%)`;
+      }
+
+      el.bgLayer.style.transform = `translate(${state.bg.x}px, ${state.bg.y}px) scale(${state.bg.scale})`;
+      el.storyCard.style.transform = `translate(-50%, -50%) translate(${state.card.x}px, ${state.card.y}px) scale(${state.card.scale})`;
+
+      el.blurValue.textContent = `${state.blurPx}px`;
+      el.darkenValue.textContent = `${state.darkenPct}%`;
+      el.cardScaleValue.textContent = `${Math.round(state.card.scale * 100)}%`;
+      renderQuickStars();
+    }
+
+    function readFileAsDataUrl(file, cb) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => cb(String(reader.result || ""));
+      reader.readAsDataURL(file);
+    }
+
+    // Gestos de toque/mouse (1 dedo = arrastar, 2 dedos = pinça)
+    const pointers = new Map();
+    let dragStart = null;
+    let pinchStartDist = null;
+    let pinchStartScale = 1;
+    const SNAP_PX = 10;
+
+    function distance(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function setGuides(showX, showY) {
+      el.guideX.classList.toggle("visible", showX);
+      el.guideY.classList.toggle("visible", showY);
+    }
+
+    el.storyFrame.addEventListener("pointerdown", (e) => {
+      el.storyFrame.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1) {
+        const obj = state[state.target];
+        dragStart = { x: e.clientX - obj.x, y: e.clientY - obj.y };
+      } else if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinchStartDist = distance(a, b);
+        pinchStartScale = state[state.target].scale;
+      }
+    });
+
+    el.storyFrame.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const obj = state[state.target];
+
+      if (pointers.size === 1 && dragStart) {
+        let nx = e.clientX - dragStart.x;
+        let ny = e.clientY - dragStart.y;
+        let snapX = false;
+        let snapY = false;
+
+        if (state.target === "card") {
+          if (Math.abs(nx) <= SNAP_PX) { nx = 0; snapX = true; }
+          if (Math.abs(ny) <= SNAP_PX) { ny = 0; snapY = true; }
+          setGuides(snapX, snapY);
+        }
+
+        obj.x = nx;
+        obj.y = ny;
+        render();
+      } else if (pointers.size === 2 && pinchStartDist) {
+        const [a, b] = [...pointers.values()];
+        const ratio = distance(a, b) / pinchStartDist;
+        const nextScale = Math.max(0.55, Math.min(2.2, pinchStartScale * ratio));
+        obj.scale = nextScale;
+        if (state.target === "card") {
+          el.cardScaleSlider.value = String(Math.round(Math.max(55, Math.min(145, nextScale * 100))));
+        }
+        render();
+      }
+    });
+
+    function releasePointer(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchStartDist = null;
+      if (pointers.size === 0) {
+        dragStart = null;
+        setGuides(false, false);
+      }
+    }
+
+    el.storyFrame.addEventListener("pointerup", releasePointer);
+    el.storyFrame.addEventListener("pointercancel", releasePointer);
+
+    el.storyFrame.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const obj = state[state.target];
+      const delta = e.deltaY < 0 ? 0.06 : -0.06;
+      obj.scale = Math.max(0.55, Math.min(2.2, obj.scale + delta));
+      if (state.target === "card") {
+        el.cardScaleSlider.value = String(Math.round(Math.max(55, Math.min(145, obj.scale * 100))));
+      }
+      render();
+    }, { passive: false });
+
+    // Controles
+    el.modeCardBtn.addEventListener("click", () => { state.target = "card"; render(); });
+    el.modeBgBtn.addEventListener("click", () => { state.target = "bg"; render(); });
+    el.centerBtn.addEventListener("click", () => {
+      state[state.target].x = 0;
+      state[state.target].y = 0;
+      render();
+    });
+
+    el.coverInput.addEventListener("change", e => readFileAsDataUrl(e.target.files[0], src => { state.coverSrc = src; render(); }));
+    el.bgImageInput.addEventListener("change", e => readFileAsDataUrl(e.target.files[0], src => {
+      state.bgSrc = src;
+      state.bgMode = "image";
+      el.bgModeSelect.value = "image";
+      render();
+    }));
+
+    el.titleInput.addEventListener("input", e => { state.title = e.target.value; render(); });
+    el.authorInput.addEventListener("input", e => { state.author = e.target.value; render(); });
+    el.ratingSelect.addEventListener("change", e => { state.rating = Number(e.target.value); render(); });
+    el.starColorInput.addEventListener("input", e => { state.starColor = e.target.value; render(); });
+    el.bgModeSelect.addEventListener("change", e => { state.bgMode = e.target.value; render(); });
+    el.bgTopColor.addEventListener("input", e => { state.bgTop = e.target.value; render(); });
+    el.bgBottomColor.addEventListener("input", e => { state.bgBottom = e.target.value; render(); });
+    el.blurSlider.addEventListener("input", e => { state.blurPx = Number(e.target.value); render(); });
+    el.darkenSlider.addEventListener("input", e => { state.darkenPct = Number(e.target.value); render(); });
+    el.cardScaleSlider.addEventListener("input", e => { state.card.scale = Number(e.target.value) / 100; render(); });
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.closePath();
+    }
+
+    function drawCanvasStar(ctx, cx, cy, r, fillRatio, color) {
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.45;
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        const x = cx + Math.cos(ang) * rad;
+        const y = cy + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fill();
+
+      if (fillRatio > 0) {
+        ctx.clip();
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - r, cy - r, r * 2 * Math.min(1, fillRatio), r * 2);
+      }
+      ctx.restore();
+    }
+
+    async function exportPng() {
+      const W = 1080;
+      const H = 1920;
+      const frameRect = el.storyFrame.getBoundingClientRect();
+      const ratioX = W / frameRect.width;
+      const ratioY = H / frameRect.height;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // Fundo
+      if (state.bgMode === "image" && state.bgSrc) {
+        const bgImg = await loadImage(state.bgSrc);
+        ctx.save();
+        ctx.translate(W / 2 + state.bg.x * ratioX, H / 2 + state.bg.y * ratioY);
+        ctx.scale(state.bg.scale, state.bg.scale);
+        ctx.filter = `blur(${Math.round(state.blurPx * ratioX * 0.55)}px)`;
+        const scaleCover = Math.max((W * 1.25) / bgImg.width, (H * 1.25) / bgImg.height);
+        const dw = bgImg.width * scaleCover;
+        const dh = bgImg.height * scaleCover;
+        ctx.drawImage(bgImg, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, `rgba(9,12,16,${state.darkenPct * 0.007})`);
+        grad.addColorStop(1, `rgba(9,12,16,${Math.min(0.96, state.darkenPct * 0.011 + 0.25)})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, state.bgTop);
+        grad.addColorStop(1, state.bgBottom);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Card agrupado
+      ctx.save();
+      ctx.translate(W / 2 + state.card.x * ratioX, H / 2 + state.card.y * ratioY);
+      ctx.scale(state.card.scale, state.card.scale);
+
+      const cardW = W * 0.62;
+      const coverH = cardW * 1.5;
+      const radius = 36;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.55)";
+      ctx.shadowBlur = 60;
+      ctx.shadowOffsetY = 28;
+      drawRoundRect(ctx, -cardW / 2, -coverH / 2 - 95, cardW, coverH, radius);
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fill();
+      ctx.restore();
+
+      if (state.coverSrc) {
+        const coverImg = await loadImage(state.coverSrc);
+        ctx.save();
+        drawRoundRect(ctx, -cardW / 2, -coverH / 2 - 95, cardW, coverH, radius);
+        ctx.clip();
+        const s = Math.max(cardW / coverImg.width, coverH / coverImg.height);
+        const dw = coverImg.width * s;
+        const dh = coverImg.height * s;
+        ctx.drawImage(coverImg, -dw / 2, -coverH / 2 - 95 + (coverH - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      // Estrelas
+      const starY = -coverH / 2 - 95 + coverH + 46;
+      const starSpacing = 54;
+      for (let i = 0; i < 5; i++) {
+        const diff = state.rating - i;
+        const fill = diff >= 1 ? 1 : diff >= 0.5 ? 0.5 : 0;
+        drawCanvasStar(ctx, (i - 2) * starSpacing, starY, 24, fill, state.starColor);
+      }
+
+      // Título e autor
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 54px -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif";
+      const titleText = state.title.trim() || "Título do Livro";
+      ctx.fillText(titleText, 0, starY + 86, cardW * 1.15);
+
+      ctx.fillStyle = "rgba(255,255,255,0.84)";
+      ctx.font = "400 34px -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif";
+      const authorText = state.author.trim() || "Nome do Autor";
+      ctx.fillText(authorText, 0, starY + 138, cardW * 1.15);
+
+      ctx.restore();
+
+      const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+      if (!blob) return;
+
+      const url = URL.createObjectURL(blob);
+      el.exportPreviewImg.src = url;
+      el.downloadLink.href = url;
+      el.exportModal.classList.add("open");
+
+      // Tenta compartilhamento nativo no celular (onde aparece "Salvar Imagem")
+      if (navigator.canShare && navigator.share) {
+        const file = new File([blob], "story-livro.png", { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: "Story do Livro" });
+          } catch (_) {
+            // Usuário cancelou o share; o modal continua disponível para salvar
+          }
+        }
+      }
+    }
+
+    el.exportBtn.addEventListener("click", exportPng);
+    el.closeModalBtn.addEventListener("click", () => el.exportModal.classList.remove("open"));
+    el.exportModal.addEventListener("click", (e) => {
+      if (e.target === el.exportModal) el.exportModal.classList.remove("open");
+    });
+
+    render();
+  </script>
+</body>
+</html>
